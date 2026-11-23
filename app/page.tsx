@@ -104,7 +104,7 @@ export default async function Home() {
             <div className="max-w-4xl mx-auto text-center">
               <div className="space-y-4 mt-[120px] md:mt-24">
                 <h1 className="text-[2.8125rem] sm:text-4xl md:text-5xl lg:text-6xl font-extralight text-white tracking-tight font-serif drop-shadow-lg leading-[1] sm:leading-tight">
-                  Find kid-friendly restaurants without the guesswork
+                  Find kid-friendly restaurants without the Guesswork
                 </h1>
               </div>
 
