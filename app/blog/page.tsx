@@ -25,7 +25,23 @@ const LIST_FIELDS = `
   author:user_profiles(full_name)
 `;
 
-async function getArticles() {
+// supabase-js types an embedded `user_profiles(...)` as an array, but
+// blog_articles.author_id is many-to-one so PostgREST returns a single object
+// (or null). Describe the real shape here.
+type ArticleListItem = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  category: string | null;
+  featured: boolean | null;
+  hero_image_url: string | null;
+  published_at: string | null;
+  author_name: string | null;
+  author: { full_name: string | null } | null;
+};
+
+async function getArticles(): Promise<ArticleListItem[]> {
   // Cookieless (anon) client: reading cookies() would force dynamic rendering
   // and defeat caching. The articles are public (RLS: published = true).
   const supabase = createAdminClient();
@@ -45,7 +61,7 @@ async function getArticles() {
     throw new Error('Failed to load blog articles');
   }
 
-  return articles ?? [];
+  return (articles ?? []) as unknown as ArticleListItem[];
 }
 
 export const metadata = {
