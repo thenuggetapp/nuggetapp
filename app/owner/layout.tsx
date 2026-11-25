@@ -9,7 +9,6 @@ import {
   PlusCircle,
   Ticket,
   TrendingUp,
-  BarChart3,
   CreditCard,
   Settings,
   LogOut,
@@ -87,7 +86,6 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
     { name: 'Add Restaurant', href: '/owner/restaurants/new', icon: PlusCircle },
     { name: 'Coupons & Deals', href: '/owner/coupons', icon: Ticket },
     { name: 'Marketing', href: '/owner/marketing', icon: TrendingUp },
-    { name: 'Analytics', href: '/owner/analytics', icon: BarChart3 },
     { name: 'Billing', href: '/owner/billing', icon: CreditCard },
     { name: 'Settings', href: '/owner/settings', icon: Settings },
   ];

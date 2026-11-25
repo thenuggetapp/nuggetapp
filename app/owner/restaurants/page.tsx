@@ -474,7 +474,7 @@ export default function MyRestaurantsPage() {
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the restaurant
-              and all associated data including coupons and analytics.
+              and all associated data including coupons.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

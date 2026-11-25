@@ -248,7 +248,7 @@ export default function SettingsPage() {
                       <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                       <AlertDialogDescription>
                         This action cannot be undone. This will permanently delete your account,
-                        all your restaurants, coupons, and analytics data.
+                        all your restaurants and coupons.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

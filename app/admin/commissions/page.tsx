@@ -139,7 +139,7 @@ export default function AdminCommissionsPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">£{totalCommissions.toFixed(2)}</div>
+            <div className="text-2xl font-bold">${totalCommissions.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">{commissions.length} transactions</p>
           </CardContent>
         </Card>
@@ -150,7 +150,7 @@ export default function AdminCommissionsPage() {
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">£{pendingCommissions.toFixed(2)}</div>
+            <div className="text-2xl font-bold">${pendingCommissions.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">Awaiting payment</p>
           </CardContent>
         </Card>
@@ -161,7 +161,7 @@ export default function AdminCommissionsPage() {
             <CheckCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">£{paidCommissions.toFixed(2)}</div>
+            <div className="text-2xl font-bold">${paidCommissions.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">Successfully paid</p>
           </CardContent>
         </Card>
@@ -213,7 +213,7 @@ export default function AdminCommissionsPage() {
                         <p className="text-sm mt-1">{commission.restaurant?.name || 'Unknown Restaurant'}</p>
                       </div>
                       <div className="text-right">
-                        <div className="text-2xl font-bold">£{Number(commission.commission_amount).toFixed(2)}</div>
+                        <div className="text-2xl font-bold">${Number(commission.commission_amount).toFixed(2)}</div>
                         <p className="text-sm text-muted-foreground">{commission.commission_percentage}%</p>
                       </div>
                     </div>
@@ -305,7 +305,7 @@ export default function AdminCommissionsPage() {
                           {conversion.status}
                         </Badge>
                         {conversion.conversion_value && (
-                          <p className="text-sm mt-1">£{Number(conversion.conversion_value).toFixed(2)}</p>
+                          <p className="text-sm mt-1">${Number(conversion.conversion_value).toFixed(2)}</p>
                         )}
                       </div>
                     </div>

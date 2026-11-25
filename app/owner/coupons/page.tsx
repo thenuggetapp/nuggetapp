@@ -342,7 +342,7 @@ export default function CouponsPage() {
                     <div className="text-3xl font-bold text-[#8dbf65]">
                       {coupon.discount_type === 'percentage'
                         ? `${coupon.discount_value}%`
-                        : `£${coupon.discount_value}`}
+                        : `$${coupon.discount_value}`}
                     </div>
                     <div className="text-sm text-slate-600 mt-1">
                       {coupon.discount_type === 'percentage' ? 'OFF' : 'DISCOUNT'}
@@ -456,7 +456,7 @@ export default function CouponsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="percentage">Percentage (%)</SelectItem>
-                    <SelectItem value="fixed_amount">Fixed Amount (£)</SelectItem>
+                    <SelectItem value="fixed_amount">Fixed Amount ($)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

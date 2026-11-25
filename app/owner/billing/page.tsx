@@ -1,28 +1,59 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { CreditCard, FileText, AlertCircle, Crown, CheckCircle, XCircle } from 'lucide-react';
+import { CreditCard, FileText, AlertCircle, Crown, CheckCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Subscription, SubscriptionFeature } from '@/lib/types/roles';
+import { Subscription } from '@/lib/types/roles';
 import { useSubscriptionCheck } from '@/hooks/useSubscriptionCheck';
+import { ProPriceOptions } from '@/components/owner/ProPriceOptions';
+import { BillingTimeline } from '@/components/owner/BillingTimeline';
+import {
+  BillingInterval,
+  OWNER_FREE_FEATURES,
+  OWNER_PRO_FEATURES,
+  OWNER_PRO_TRIAL_DAYS,
+} from '@/lib/owner-plans';
 
 export default function BillingPage() {
   const { userProfile, refreshProfile } = useAuth();
   const { hasOwnerPro, isLoading: subscriptionLoading } = useSubscriptionCheck();
+  const searchParams = useSearchParams();
+  const requestedInterval = searchParams?.get('interval');
+  const checkoutSuccess = searchParams?.get('success') === 'true';
   const [subscription, setSubscription] = useState<Subscription | null>(null);
-  const [features, setFeatures] = useState<SubscriptionFeature[]>([]);
+  const [interval, setInterval] = useState<BillingInterval>(
+    requestedInterval === 'quarterly' ? 'quarterly' : 'annual'
+  );
   const [loading, setLoading] = useState(true);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   useEffect(() => {
     if (userProfile) {
       loadSubscriptionData();
     }
   }, [userProfile]);
+
+  // Coming back from a successful Stripe Checkout: the webhook may take a
+  // moment to land, so poll briefly rather than showing "Free" right after payment.
+  useEffect(() => {
+    if (!checkoutSuccess || !userProfile || hasOwnerPro) return;
+
+    let attempts = 0;
+    const poll = setInterval(() => {
+      attempts += 1;
+      loadSubscriptionData();
+      if (attempts >= 5) clearInterval(poll);
+    }, 2000);
+
+    return () => clearInterval(poll);
+  }, [checkoutSuccess, userProfile, hasOwnerPro]);
 
   const loadSubscriptionData = async () => {
     try {
@@ -35,15 +66,7 @@ export default function BillingPage() {
         .eq('subscription_type', 'owner_subscription')
         .maybeSingle();
 
-      const { data: featuresData } = await supabase
-        .from('subscription_features')
-        .select('*')
-        .eq('subscription_type', 'owner_subscription')
-        .order('plan_tier')
-        .order('feature_key');
-
       setSubscription(subData);
-      setFeatures(featuresData || []);
     } catch (error) {
       console.error('Error loading subscription:', error);
     } finally {
@@ -52,7 +75,49 @@ export default function BillingPage() {
   };
 
   const handleUpgrade = async () => {
-    alert('Stripe integration would be triggered here to upgrade to Owner Pro plan');
+    try {
+      setCheckoutLoading(true);
+      setCheckoutError(null);
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        setCheckoutError('Please log in to upgrade.');
+        return;
+      }
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/stripe-checkout`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            planType: 'pro',
+            subscriptionType: 'owner_subscription',
+            billingInterval: interval,
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to start checkout');
+      }
+
+      if (result.url) {
+        window.location.href = result.url;
+      }
+    } catch (error) {
+      console.error('Error upgrading:', error);
+      setCheckoutError(
+        error instanceof Error ? error.message : 'Failed to start checkout. Please try again.'
+      );
+    } finally {
+      setCheckoutLoading(false);
+    }
   };
 
   const handleCancel = async () => {
@@ -60,26 +125,43 @@ export default function BillingPage() {
 
     try {
       if (!userProfile) return;
+      setCheckoutError(null);
 
-      const { error } = await supabase
-        .from('subscriptions')
-        .update({ cancel_at_period_end: true })
-        .eq('user_id', userProfile.id)
-        .eq('subscription_type', 'owner_subscription');
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        setCheckoutError('Please log in to manage your subscription.');
+        return;
+      }
 
-      if (error) throw error;
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/stripe-cancel-subscription`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ subscriptionType: 'owner_subscription' }),
+        }
+      );
+
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to cancel subscription');
+      }
 
       await refreshProfile();
       loadSubscriptionData();
     } catch (error) {
       console.error('Error canceling subscription:', error);
+      setCheckoutError(
+        error instanceof Error ? error.message : 'Failed to cancel subscription. Please try again.'
+      );
     }
   };
 
   const currentPlan = subscription?.plan_tier || 'free';
   const isPro = hasOwnerPro;
-  const freeFeatures = features.filter(f => f.plan_tier === 'free');
-  const proFeatures = features.filter(f => f.plan_tier === 'pro');
 
   return (
     <div className="p-8 space-y-6 max-w-5xl mx-auto">
@@ -101,11 +183,27 @@ export default function BillingPage() {
         </Alert>
       )}
 
+      {checkoutSuccess && !isPro && (
+        <Alert className="bg-green-50 border-green-200">
+          <AlertCircle className="h-4 w-4 text-green-600" />
+          <AlertDescription className="text-green-800">
+            Payment received — activating your Pro plan. This can take a few seconds.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {checkoutError && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{checkoutError}</AlertDescription>
+        </Alert>
+      )}
+
       {!isPro && (
         <Alert>
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            You are currently on the <strong>Free Plan</strong>. Upgrade to Pro to unlock premium features and grow your restaurant visibility.
+            You are currently on the <strong>Free Plan</strong>. Try Pro free for {OWNER_PRO_TRIAL_DAYS} days to reach more local families.
           </AlertDescription>
         </Alert>
       )}
@@ -123,22 +221,16 @@ export default function BillingPage() {
               )}
             </div>
             <div className="mt-4">
-              <span className="text-3xl font-bold">£0</span>
-              <span className="text-slate-600">/month</span>
+              <span className="text-3xl font-bold">$0</span>
+              <span className="text-slate-600 ml-1">forever</span>
             </div>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
-              {freeFeatures.map(feature => (
-                <li key={feature.id} className="flex items-start gap-2">
+              {OWNER_FREE_FEATURES.map(feature => (
+                <li key={feature.label} className="flex items-start gap-2">
                   <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
-                  <span className="text-sm">{feature.description}</span>
-                </li>
-              ))}
-              {proFeatures.map(feature => (
-                <li key={feature.id} className="flex items-start gap-2 text-slate-400">
-                  <XCircle className="h-5 w-5 mt-0.5 flex-shrink-0" />
-                  <span className="text-sm line-through">{feature.description}</span>
+                  <span className="text-sm">{feature.label}</span>
                 </li>
               ))}
             </ul>
@@ -153,30 +245,45 @@ export default function BillingPage() {
                   <Crown className="h-5 w-5 text-[#8dbf65]" />
                   Pro Plan
                 </CardTitle>
-                <CardDescription>For serious restaurant owners</CardDescription>
+                <CardDescription>Founding Partner pricing</CardDescription>
               </div>
               {isPro && (
                 <Badge className="bg-[#8dbf65] text-white">Current Plan</Badge>
               )}
             </div>
-            <div className="mt-4">
-              <span className="text-3xl font-bold">£29.99</span>
-              <span className="text-slate-600">/month</span>
-            </div>
+            {!isPro && (
+              <div className="mt-4">
+                <ProPriceOptions value={interval} onChange={setInterval} />
+              </div>
+            )}
           </CardHeader>
           <CardContent>
             <ul className="space-y-2 mb-6">
-              {proFeatures.map(feature => (
-                <li key={feature.id} className="flex items-start gap-2">
+              {OWNER_PRO_FEATURES.map(feature => (
+                <li key={feature.label} className="flex items-start gap-2">
                   <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
-                  <span className="text-sm">{feature.description}</span>
+                  <div>
+                    <span className="text-sm">{feature.label}</span>
+                    {feature.detail && (
+                      <p className="text-xs text-slate-500 mt-0.5">{feature.detail}</p>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
             {!isPro ? (
-              <Button onClick={handleUpgrade} className="w-full bg-[#8dbf65] hover:bg-[#7aaa56]">
-                Upgrade to Pro
-              </Button>
+              <>
+                <Button
+                  onClick={handleUpgrade}
+                  disabled={checkoutLoading}
+                  className="w-full bg-[#8dbf65] hover:bg-[#7aaa56]"
+                >
+                  {checkoutLoading ? 'Redirecting to checkout…' : `Start ${OWNER_PRO_TRIAL_DAYS}-day free trial`}
+                </Button>
+                <p className="text-xs text-center text-slate-500 mt-3">
+                  {OWNER_PRO_TRIAL_DAYS}-day free trial · Not charged until day {OWNER_PRO_TRIAL_DAYS} · Cancel anytime
+                </p>
+              </>
             ) : (
               <Button
                 onClick={handleCancel}
@@ -190,6 +297,17 @@ export default function BillingPage() {
           </CardContent>
         </Card>
       </div>
+
+      {!isPro && (
+        <Card>
+          <CardHeader>
+            <CardTitle>How billing works</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <BillingTimeline />
+          </CardContent>
+        </Card>
+      )}
 
       {subscription && isPro && (
         <Card>

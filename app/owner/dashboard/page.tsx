@@ -9,38 +9,30 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Store,
-  Eye,
   Ticket,
   TrendingUp,
   PlusCircle,
   ArrowRight,
-  Calendar,
   DollarSign,
   Users,
   AlertCircle,
+  Handshake,
+  Search,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { OWNER_PRO_FEATURES, OWNER_PRO_PRICE_SUMMARY, OWNER_PRO_TRIAL_DAYS } from '@/lib/owner-plans';
 
 interface DashboardStats {
   totalRestaurants: number;
-  totalViews: number;
   activeCoupons: number;
   subscriptionPlan: string;
   subscriptionStatus: string;
 }
 
-const dummyChartData = [
-  { date: 'Jan 15', views: 245, bookings: 12, revenue: 1200 },
-  { date: 'Jan 22', views: 312, bookings: 18, revenue: 1650 },
-  { date: 'Jan 29', views: 289, bookings: 15, revenue: 1450 },
-  { date: 'Feb 5', views: 401, bookings: 24, revenue: 2100 },
-  { date: 'Feb 12', views: 378, bookings: 21, revenue: 1950 },
-  { date: 'Feb 19', views: 456, bookings: 28, revenue: 2400 },
-  { date: 'Feb 26', views: 523, bookings: 32, revenue: 2850 },
-];
+// Highest-value Pro benefits to surface on the dashboard upsell
+const DASHBOARD_PRO_HIGHLIGHTS = OWNER_PRO_FEATURES.slice(0, 4);
 
 export default function OwnerDashboardPage() {
   const { user, userProfile, loading: authLoading } = useAuth();
@@ -49,7 +41,6 @@ export default function OwnerDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<DashboardStats>({
     totalRestaurants: 0,
-    totalViews: 0,
     activeCoupons: 0,
     subscriptionPlan: 'free',
     subscriptionStatus: 'active',
@@ -88,32 +79,22 @@ export default function OwnerDashboardPage() {
 
       const restaurantIds = (restaurantsResult.data || []).map((r) => r.restaurant_id);
 
-      let totalViews = 0;
       let activeCoupons = 0;
 
       if (restaurantIds.length > 0) {
-        const [analyticsResult, couponsResult] = await Promise.all([
-          supabase
-            .from('restaurant_analytics')
-            .select('views')
-            .in('restaurant_id', restaurantIds)
-            .gte('date', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()),
-          supabase
-            .from('coupons')
-            .select('id')
-            .in('restaurant_id', restaurantIds)
-            .eq('active', true)
-            .lte('valid_from', new Date().toISOString())
-            .gte('valid_to', new Date().toISOString()),
-        ]);
+        const couponsResult = await supabase
+          .from('coupons')
+          .select('id')
+          .in('restaurant_id', restaurantIds)
+          .eq('active', true)
+          .lte('valid_from', new Date().toISOString())
+          .gte('valid_to', new Date().toISOString());
 
-        totalViews = (analyticsResult.data || []).reduce((sum, a) => sum + (a.views || 0), 0);
         activeCoupons = (couponsResult.data || []).length;
       }
 
       setStats({
         totalRestaurants: restaurantIds.length,
-        totalViews,
         activeCoupons,
         subscriptionPlan: subscriptionResult.data?.plan_type || 'free',
         subscriptionStatus: subscriptionResult.data?.status || 'active',
@@ -136,8 +117,8 @@ export default function OwnerDashboardPage() {
         </div>
 
         {/* Stats cards skeleton */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[1, 2, 3, 4].map((i) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[1, 2, 3].map((i) => (
             <Card key={i}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <Skeleton className="h-4 w-32" />
@@ -150,17 +131,6 @@ export default function OwnerDashboardPage() {
             </Card>
           ))}
         </div>
-
-        {/* Chart skeleton */}
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-6 w-48 mb-2" />
-            <Skeleton className="h-4 w-64" />
-          </CardHeader>
-          <CardContent>
-            <Skeleton className="h-[300px] w-full" />
-          </CardContent>
-        </Card>
 
         {/* Action cards skeleton */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -210,7 +180,7 @@ export default function OwnerDashboardPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Restaurants</CardTitle>
@@ -219,17 +189,6 @@ export default function OwnerDashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">{stats.totalRestaurants}</div>
             <p className="text-xs text-slate-600 mt-1">Active listings</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Views</CardTitle>
-            <Eye className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalViews.toLocaleString()}</div>
-            <p className="text-xs text-slate-600 mt-1">Last 30 days</p>
           </CardContent>
         </Card>
 
@@ -290,10 +249,10 @@ export default function OwnerDashboardPage() {
               </div>
               <div className="bg-white/10 backdrop-blur-sm rounded-lg p-4">
                 <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center mb-3">
-                  <TrendingUp className="h-5 w-5 text-white" />
+                  <Search className="h-5 w-5 text-white" />
                 </div>
-                <h3 className="font-semibold mb-1">Track Growth</h3>
-                <p className="text-sm text-white/80">Monitor views and engagement with analytics</p>
+                <h3 className="font-semibold mb-1">Get Discovered</h3>
+                <p className="text-sm text-white/80">Show up when local families search for a place to eat</p>
               </div>
             </div>
             <Link href="/owner/restaurants/new">
@@ -306,89 +265,6 @@ export default function OwnerDashboardPage() {
         </Card>
       ) : (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle>Performance Overview</CardTitle>
-              <CardDescription>Your restaurant analytics at a glance</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={dummyChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis
-                      dataKey="date"
-                      stroke="#64748b"
-                      fontSize={12}
-                    />
-                    <YAxis
-                      stroke="#64748b"
-                      fontSize={12}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#fff',
-                        border: '1px solid #e5e7eb',
-                        borderRadius: '8px',
-                        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
-                      }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="views"
-                      stroke="#3b82f6"
-                      strokeWidth={2}
-                      dot={{ fill: '#3b82f6', r: 4 }}
-                      name="Views"
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="bookings"
-                      stroke="#8dbf65"
-                      strokeWidth={2}
-                      dot={{ fill: '#8dbf65', r: 4 }}
-                      name="Bookings"
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="revenue"
-                      stroke="#f59e0b"
-                      strokeWidth={2}
-                      dot={{ fill: '#f59e0b', r: 4 }}
-                      name="Revenue ($)"
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="grid grid-cols-3 gap-4 mt-6 pt-6 border-t">
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-2 mb-1">
-                    <div className="w-3 h-3 rounded-full bg-blue-500"></div>
-                    <span className="text-sm text-slate-600">Views</span>
-                  </div>
-                  <div className="text-2xl font-bold text-slate-900">2,604</div>
-                  <p className="text-xs text-green-600 mt-1">+12.5% vs last period</p>
-                </div>
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-2 mb-1">
-                    <div className="w-3 h-3 rounded-full bg-[#8dbf65]"></div>
-                    <span className="text-sm text-slate-600">Bookings</span>
-                  </div>
-                  <div className="text-2xl font-bold text-slate-900">150</div>
-                  <p className="text-xs text-green-600 mt-1">+18.2% vs last period</p>
-                </div>
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-2 mb-1">
-                    <div className="w-3 h-3 rounded-full bg-orange-500"></div>
-                    <span className="text-sm text-slate-600">Revenue</span>
-                  </div>
-                  <div className="text-2xl font-bold text-slate-900">$13,600</div>
-                  <p className="text-xs text-green-600 mt-1">+15.8% vs last period</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
@@ -414,11 +290,11 @@ export default function OwnerDashboardPage() {
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
-                <Link href="/owner/analytics">
+                <Link href="/owner/restaurants">
                   <Button variant="outline" className="w-full justify-between">
                     <div className="flex items-center">
-                      <Eye className="mr-2 h-4 w-4" />
-                      View Analytics
+                      <Store className="mr-2 h-4 w-4" />
+                      Manage My Restaurants
                     </div>
                     <ArrowRight className="h-4 w-4" />
                   </Button>
@@ -443,41 +319,28 @@ export default function OwnerDashboardPage() {
             {stats.subscriptionPlan === 'free' && (
               <Card className="bg-gradient-to-br from-slate-900 to-slate-800 text-white">
                 <CardHeader>
-                  <CardTitle className="text-white">Unlock Pro Features</CardTitle>
+                  <CardTitle className="text-white">Nugget Pro</CardTitle>
                   <CardDescription className="text-white/80">
-                    Grow your business with advanced tools
+                    More ways to reach local families · Founding Partner pricing
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <ul className="space-y-2">
-                    <li className="flex items-start">
-                      <div className="w-5 h-5 rounded-full bg-[#8dbf65] flex items-center justify-center mr-2 mt-0.5 flex-shrink-0">
-                        <span className="text-xs">✓</span>
-                      </div>
-                      <span className="text-sm">Unlimited restaurant photos</span>
-                    </li>
-                    <li className="flex items-start">
-                      <div className="w-5 h-5 rounded-full bg-[#8dbf65] flex items-center justify-center mr-2 mt-0.5 flex-shrink-0">
-                        <span className="text-xs">✓</span>
-                      </div>
-                      <span className="text-sm">Priority search placement</span>
-                    </li>
-                    <li className="flex items-start">
-                      <div className="w-5 h-5 rounded-full bg-[#8dbf65] flex items-center justify-center mr-2 mt-0.5 flex-shrink-0">
-                        <span className="text-xs">✓</span>
-                      </div>
-                      <span className="text-sm">Coupon and deals management</span>
-                    </li>
-                    <li className="flex items-start">
-                      <div className="w-5 h-5 rounded-full bg-[#8dbf65] flex items-center justify-center mr-2 mt-0.5 flex-shrink-0">
-                        <span className="text-xs">✓</span>
-                      </div>
-                      <span className="text-sm">Advanced analytics and insights</span>
-                    </li>
+                    {DASHBOARD_PRO_HIGHLIGHTS.map((feature) => (
+                      <li key={feature.label} className="flex items-start">
+                        <div className="w-5 h-5 rounded-full bg-[#8dbf65] flex items-center justify-center mr-2 mt-0.5 flex-shrink-0">
+                          <span className="text-xs">✓</span>
+                        </div>
+                        <span className="text-sm">{feature.label}</span>
+                      </li>
+                    ))}
                   </ul>
+                  <p className="text-sm text-white/80">
+                    {OWNER_PRO_PRICE_SUMMARY} · {OWNER_PRO_TRIAL_DAYS}-day free trial
+                  </p>
                   <Link href="/owner/marketing">
                     <Button size="lg" className="w-full bg-[#8dbf65] hover:bg-[#7aaa56]">
-                      Upgrade Now
+                      See Pro plans
                       <ArrowRight className="ml-2 h-5 w-5" />
                     </Button>
                   </Link>
@@ -485,6 +348,29 @@ export default function OwnerDashboardPage() {
               </Card>
             )}
           </div>
+
+          <Card>
+            <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 bg-slate-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Handshake className="h-5 w-5 text-slate-700" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-slate-900">Need more hands-on help?</h3>
+                  <p className="text-sm text-slate-600 mt-1">
+                    Explore Nugget Partner Services, from family space diagnostics to menu
+                    consultations.
+                  </p>
+                </div>
+              </div>
+              <Link href="/owner/marketing#partner-services" className="flex-shrink-0">
+                <Button variant="outline">
+                  Explore Partner Services
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

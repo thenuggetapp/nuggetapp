@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
-import { Home, Search, Menu, User, Settings, Bookmark, LogOut, Store, BarChart3, CreditCard, Megaphone, Tag, Shield, TrendingUp, Crown } from 'lucide-react';
+import { Home, Search, Menu, User, Settings, Bookmark, LogOut, Store, CreditCard, Megaphone, Tag, Shield, TrendingUp, Crown } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -65,12 +65,6 @@ export function Sidebar({ onAddClick }: SidebarProps = {}) {
               <Link href="/owner/restaurants" className="flex items-center cursor-pointer">
                 <Settings className="mr-2 h-4 w-4" />
                 <span>My Restaurants</span>
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href="/owner/analytics" className="flex items-center cursor-pointer">
-                <BarChart3 className="mr-2 h-4 w-4" />
-                <span>Analytics</span>
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>

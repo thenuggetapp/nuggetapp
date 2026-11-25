@@ -18,7 +18,11 @@ Deno.serve(async (req: Request) => {
     // Get Stripe credentials from environment (Supabase function secrets)
     const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
     const customerProPriceId = Deno.env.get("STRIPE_CUSTOMER_PRO_PRICE_ID");
-    const ownerProPriceId = Deno.env.get("STRIPE_OWNER_PRO_PRICE_ID");
+    // Owner Pro has two billing intervals ($15/quarter or $50/year), each its own Stripe Price
+    const ownerProQuarterlyPriceId = Deno.env.get("STRIPE_OWNER_PRO_QUARTERLY_PRICE_ID");
+    const ownerProAnnualPriceId = Deno.env.get("STRIPE_OWNER_PRO_ANNUAL_PRICE_ID");
+    // Keep owner Pro's free trial length in one place (mirrors OWNER_PRO_TRIAL_DAYS in lib/owner-plans.ts)
+    const OWNER_PRO_TRIAL_DAYS = 30;
 
     if (!stripeSecretKey) {
       console.error("Stripe secret key not configured");
@@ -34,7 +38,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    if (!customerProPriceId || !ownerProPriceId) {
+    if (!customerProPriceId || !ownerProQuarterlyPriceId || !ownerProAnnualPriceId) {
       console.error("Stripe price IDs not configured");
       return new Response(
         JSON.stringify({ 
@@ -91,7 +95,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // Parse request body
-    const { planType, subscriptionType } = await req.json();
+    const { planType, subscriptionType, billingInterval } = await req.json();
 
     // Validate plan type
     if (!["pro"].includes(planType)) {
@@ -115,10 +119,23 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Determine the correct price ID based on subscription type
-    const priceId = subscriptionType === "customer_subscription" 
-      ? customerProPriceId 
-      : ownerProPriceId;
+    // Owner Pro requires a billing interval so we know which price to charge
+    if (subscriptionType === "owner_subscription" && !["quarterly", "annual"].includes(billingInterval)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid billing interval. Expected 'quarterly' or 'annual'." }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        }
+      );
+    }
+
+    // Determine the correct price ID based on subscription type (and, for owners, billing interval)
+    const priceId = subscriptionType === "customer_subscription"
+      ? customerProPriceId
+      : billingInterval === "annual"
+        ? ownerProAnnualPriceId
+        : ownerProQuarterlyPriceId;
 
     // Get origin from request headers for redirect URLs
     const origin = req.headers.get("origin") || "https://yourdomain.com";
@@ -146,6 +163,19 @@ Deno.serve(async (req: Request) => {
       customerId = customer.id;
     }
 
+    // Owner Pro plans come with a free trial; customer Pro does not (unchanged behavior)
+    const trialPeriodDays = subscriptionType === "owner_subscription" ? OWNER_PRO_TRIAL_DAYS : undefined;
+
+    // Where to send the user back to after checkout
+    const returnPath = subscriptionType === "owner_subscription" ? "/owner/billing" : "/subscription";
+
+    // Metadata on the session AND on subscription_data so the webhook can identify
+    // the user/plan from either the checkout session or the subscription object itself
+    const metadata: Record<string, string> = { userId: user.id, subscriptionType };
+    if (billingInterval) {
+      metadata.billingInterval = billingInterval;
+    }
+
     // Create Stripe checkout session
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
@@ -156,11 +186,12 @@ Deno.serve(async (req: Request) => {
         },
       ],
       mode: "subscription",
-      success_url: `${origin}/subscription?success=true`,
-      cancel_url: `${origin}/subscription?canceled=true`,
-      metadata: {
-        userId: user.id,
-        subscriptionType,
+      success_url: `${origin}${returnPath}?success=true`,
+      cancel_url: `${origin}${returnPath}?canceled=true`,
+      metadata,
+      subscription_data: {
+        metadata,
+        ...(trialPeriodDays ? { trial_period_days: trialPeriodDays } : {}),
       },
     });
 
