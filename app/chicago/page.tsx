@@ -31,7 +31,7 @@ async function getFeaturedRestaurants(): Promise<Restaurant[]> {
     .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
     .eq('visible', true)
     .eq('high_chairs', true)
-    .ilike('address', '%Chicago%')
+    .ilike('address', '%, Chicago%')
     .order('likes_count', { ascending: false })
     .limit(10);
 
@@ -54,7 +54,7 @@ async function getDogFriendlyRestaurants(): Promise<Restaurant[]> {
     .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
     .eq('visible', true)
     .eq('dog_friendly', true)
-    .ilike('address', '%Chicago%')
+    .ilike('address', '%, Chicago%')
     .order('likes_count', { ascending: false })
     .limit(10);
 
@@ -76,7 +76,7 @@ async function getBabyChangeRestaurants(): Promise<Restaurant[]> {
     .from('restaurants')
     .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
     .eq('visible', true)
-    .ilike('address', '%Chicago%')
+    .ilike('address', '%, Chicago%')
     .or('baby_change_mens.eq.true,baby_change_womens.eq.true,baby_change_unisex.eq.true')
     .order('likes_count', { ascending: false })
     .limit(10);
@@ -100,7 +100,7 @@ async function getKidsColouringRestaurants(): Promise<Restaurant[]> {
     .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
     .eq('visible', true)
     .eq('kids_colouring', true)
-    .ilike('address', '%Chicago%')
+    .ilike('address', '%, Chicago%')
     .order('likes_count', { ascending: false })
     .limit(10);
 

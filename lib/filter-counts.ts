@@ -32,7 +32,7 @@ export async function getFilterCounts(city: string): Promise<Record<string, numb
         .select('id', { count: 'exact', head: true })
         .eq('visible', true)
         .eq(filter, true)
-        .ilike('address', `%${city}%`);
+        .ilike('address', `%, ${city}%`);
 
       if (!error) {
         counts[filter] = count || 0;

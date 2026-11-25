@@ -53,7 +53,7 @@ async function getLondonRestaurants(excludeIds: string[]): Promise<Restaurant[]>
     .from('restaurants')
     .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
     .eq('visible', true)
-    .ilike('address', '%London%');
+    .ilike('address', '%, London%');
 
   if (excludeIds.length > 0) {
     query = query.not('id', 'in', `(${excludeIds.join(',')})`);
