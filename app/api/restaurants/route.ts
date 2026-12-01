@@ -60,6 +60,25 @@ function calculateDistance(
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+const CITY_RADIUS_MILES = 20;
+const CITY_RADIUS_METERS = CITY_RADIUS_MILES * 1609.34;
+
+async function geocodeCity(location: string): Promise<[number, number] | null> {
+  const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
+  if (!mapboxToken) return null;
+
+  try {
+    const geocodeUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(location)}.json?access_token=${mapboxToken}&limit=1&types=place`;
+    const geocodeResponse = await fetch(geocodeUrl);
+    if (!geocodeResponse.ok) return null;
+    const geocodeData = await geocodeResponse.json();
+    return geocodeData.features?.[0]?.center ?? null;
+  } catch (geocodeError) {
+    console.error("Geocoding error:", geocodeError);
+    return null;
+  }
+}
+
 function applyUiFilters(query: any, searchParams: URLSearchParams) {
   for (const [filterKey, dbColumn] of Object.entries(columnMap)) {
     if (searchParams.get(filterKey) === "true") {
@@ -124,10 +143,28 @@ export async function GET(request: Request) {
         .select(RESTAURANT_SELECT)
         .eq("visible", true);
 
-      // 1. City - hard exclude (always applied if we have a location)
+      // 1. Location - geocode the city and keep everything within the radius,
+      // so towns around the city (e.g. Matthews, Huntersville) are included.
+      // If geocoding fails, fall back to matching the city column by name.
       const location = parsed?.location;
+      let cityCoordinates: [number, number] | null = null;
       if (location) {
-        supabaseQuery = supabaseQuery.ilike("city", `%${location}%`);
+        cityCoordinates = await geocodeCity(location);
+
+        if (cityCoordinates) {
+          // Cheap bounding-box pre-filter in SQL; exact distance is checked below.
+          const [lng, lat] = cityCoordinates;
+          const latDelta = CITY_RADIUS_MILES / 69;
+          const lngDelta =
+            CITY_RADIUS_MILES / (69 * Math.cos((lat * Math.PI) / 180));
+          supabaseQuery = supabaseQuery
+            .gte("latitude", lat - latDelta)
+            .lte("latitude", lat + latDelta)
+            .gte("longitude", lng - lngDelta)
+            .lte("longitude", lng + lngDelta);
+        } else {
+          supabaseQuery = supabaseQuery.ilike("city", `%${location}%`);
+        }
       }
 
       // 2. Feature flags - hard AND from natural language
@@ -199,30 +236,19 @@ export async function GET(request: Request) {
       if (fetchError) throw fetchError;
 
       // 7. Distance filter
-      let cityCoordinates: [number, number] | null = null;
+      // Prefer a restaurant whose own city matches the searched location for the
+      // label, since the top-rated result may be in a surrounding town.
       let matchedCity: string | null = null;
-
       if (location && candidates && candidates.length > 0) {
-        matchedCity = candidates[0].city ?? null;
-
-        try {
-          const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
-          if (mapboxToken) {
-            const geocodeUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(location)}.json?access_token=${mapboxToken}&limit=1&types=place`;
-            const geocodeResponse = await fetch(geocodeUrl);
-            if (geocodeResponse.ok) {
-              const geocodeData = await geocodeResponse.json();
-              if (geocodeData.features?.length > 0) {
-                cityCoordinates = geocodeData.features[0].center;
-              }
-            }
-          }
-        } catch (geocodeError) {
-          console.error("Geocoding error:", geocodeError);
-        }
+        matchedCity =
+          candidates.find((r: any) =>
+            r.city?.toLowerCase().includes(location.toLowerCase()),
+          )?.city ??
+          candidates[0].city ??
+          null;
       }
 
-      const radiusMeters = 20 * 1609.34; // 20 miles
+      const radiusMeters = CITY_RADIUS_METERS;
 
       const filtered = (candidates || []).filter((restaurant: any) => {
         // If we have coordinates, apply radius filter

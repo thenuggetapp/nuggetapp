@@ -17,7 +17,10 @@ const AMENITY_FILTERS = [
   'quick_service',
 ];
 
-export async function getFilterCounts(city: string): Promise<Record<string, number>> {
+export async function getFilterCounts(
+  city: string,
+  matchColumn: 'address' | 'city' = 'address',
+): Promise<Record<string, number>> {
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -32,7 +35,7 @@ export async function getFilterCounts(city: string): Promise<Record<string, numb
         .select('id', { count: 'exact', head: true })
         .eq('visible', true)
         .eq(filter, true)
-        .ilike('address', `%${city}%`);
+        .ilike(matchColumn, `%${city}%`);
 
       if (!error) {
         counts[filter] = count || 0;

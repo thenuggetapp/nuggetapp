@@ -310,6 +310,7 @@ export const COMMON_CITIES = [
   "atlanta",
   "austin",
   "boston",
+  "charlotte",
   "chicago",
   "cleveland",
   "dallas",

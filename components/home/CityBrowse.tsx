@@ -9,7 +9,7 @@ import { CityRequestModal } from "@/components/CityRequestModal";
 
 interface CityData {
   name: string;
-  image: string;
+  image: string | null;
   description: string;
 }
 
@@ -23,6 +23,11 @@ const FEATURED_CITIES: CityData[] = [
     name: "Chicago",
     image: "/neal-kharawala-xxa8ptuld1y-unsplash.jpg",
     description: "Discover the best spots for families in Chicago"
+  },
+  {
+    name: "Charlotte",
+    image: "/charlotte-hero-01.jpg",
+    description: "Find family-friendly spots to eat across Charlotte"
   },
   {
     name: "Milwaukee",
@@ -71,6 +76,7 @@ export function CityBrowse() {
     const cityRoutes: Record<string, string> = {
       "London": "/london",
       "Chicago": "/chicago",
+      "Charlotte": "/charlotte",
       "Milwaukee": "/milwaukee",
       "San Francisco": "/sanfrancisco"
     };
@@ -97,11 +103,15 @@ export function CityBrowse() {
             className="group cursor-pointer overflow-hidden border-2 border-slate-200 hover:border-[#8dbf65] transition-all duration-300 hover:shadow-xl h-80 relative"
             onClick={() => handleCityClick(city.name)}
           >
-            <img
-              src={city.image}
-              alt={`${city.name} restaurants`}
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
+            {city.image ? (
+              <img
+                src={city.image}
+                alt={`${city.name} restaurants`}
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            ) : (
+              <div className="absolute inset-0 bg-gradient-to-br from-[#8dbf65] to-[#111728]" />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />
 
             <div className="relative h-full flex flex-col justify-between p-6">
