@@ -4,7 +4,8 @@ import { SearchSection } from '@/components/home/SearchSection';
 import { RestaurantCarousel } from '@/components/home/RestaurantCarousel';
 import { PopularFilters } from '@/components/home/PopularFilters';
 import { createClient as createBrowserClient } from '@supabase/supabase-js';
-import { getFilterCounts } from '@/lib/filter-counts';
+import { getCityAreaFilterCounts } from '@/lib/filter-counts';
+import { cityAreaOrFilter, isInCityArea } from '@/lib/city-area';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -19,98 +20,56 @@ interface Restaurant {
   google_place_id?: string | null;
 }
 
-async function getFeaturedRestaurants(): Promise<Restaurant[]> {
+const CITY = 'Charlotte';
+
+// Restaurants whose city field is Charlotte, plus anything within 20 miles of the
+// city centre (surrounding towns). Street names in addresses are never matched.
+async function getCityRestaurants(
+  applyFilters: (query: any) => any,
+): Promise<Restaurant[]> {
   // Use browser client for public data to avoid server cookie issues in dev
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
+    .select('id, name, cuisine, likes_count, address, image_url, google_place_id, city, latitude, longitude')
     .eq('visible', true)
-    .eq('high_chairs', true)
-    .ilike('city', '%Charlotte%')
+    .or(cityAreaOrFilter(CITY)!);
+
+  query = applyFilters(query);
+
+  // Over-fetch because the bounding box is slightly larger than the 20 mile circle
+  const { data, error } = await query
     .order('likes_count', { ascending: false })
-    .limit(10);
+    .limit(50);
 
   if (error) {
-    console.error('Error fetching featured restaurants:', error);
+    console.error('Error fetching Charlotte restaurants:', error);
     return [];
   }
 
-  return data || [];
+  return (data || [])
+    .filter((r: any) => isInCityArea(CITY, r))
+    .slice(0, 10)
+    .map(({ city, latitude, longitude, ...restaurant }: any) => restaurant);
 }
 
-async function getDogFriendlyRestaurants(): Promise<Restaurant[]> {
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+const getFeaturedRestaurants = () =>
+  getCityRestaurants((q) => q.eq('high_chairs', true));
+
+const getDogFriendlyRestaurants = () =>
+  getCityRestaurants((q) => q.eq('dog_friendly', true));
+
+const getBabyChangeRestaurants = () =>
+  getCityRestaurants((q) =>
+    q.or('baby_change_mens.eq.true,baby_change_womens.eq.true,baby_change_unisex.eq.true')
   );
 
-  const { data, error } = await supabase
-    .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
-    .eq('visible', true)
-    .eq('dog_friendly', true)
-    .ilike('city', '%Charlotte%')
-    .order('likes_count', { ascending: false })
-    .limit(10);
-
-  if (error) {
-    console.error('Error fetching dog friendly restaurants:', error);
-    return [];
-  }
-
-  return data || [];
-}
-
-async function getBabyChangeRestaurants(): Promise<Restaurant[]> {
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
-  const { data, error } = await supabase
-    .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
-    .eq('visible', true)
-    .ilike('city', '%Charlotte%')
-    .or('baby_change_mens.eq.true,baby_change_womens.eq.true,baby_change_unisex.eq.true')
-    .order('likes_count', { ascending: false })
-    .limit(10);
-
-  if (error) {
-    console.error('Error fetching baby change restaurants:', error);
-    return [];
-  }
-
-  return data || [];
-}
-
-async function getKidsColouringRestaurants(): Promise<Restaurant[]> {
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
-  const { data, error } = await supabase
-    .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
-    .eq('visible', true)
-    .eq('kids_colouring', true)
-    .ilike('city', '%Charlotte%')
-    .order('likes_count', { ascending: false })
-    .limit(10);
-
-  if (error) {
-    console.error('Error fetching kids colouring restaurants:', error);
-    return [];
-  }
-
-  return data || [];
-}
+const getKidsColouringRestaurants = () =>
+  getCityRestaurants((q) => q.eq('kids_colouring', true));
 
 export default async function Charlotte() {
   const websiteStructuredData = generateWebsiteStructuredData();
@@ -127,7 +86,7 @@ export default async function Charlotte() {
     getDogFriendlyRestaurants(),
     getBabyChangeRestaurants(),
     getKidsColouringRestaurants(),
-    getFilterCounts('Charlotte', 'city')
+    getCityAreaFilterCounts(CITY)
   ]);
 
   return (
