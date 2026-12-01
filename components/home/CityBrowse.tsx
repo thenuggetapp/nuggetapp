@@ -9,7 +9,7 @@ import { CityRequestModal } from "@/components/CityRequestModal";
 
 interface CityData {
   name: string;
-  image: string;
+  image: string | null;
   description: string;
 }
 
@@ -28,6 +28,11 @@ const FEATURED_CITIES: CityData[] = [
     name: "Milwaukee",
     image: "/milwaukee-hero-01.jpg",
     description: "Pick your family's next meal out in Milwaukee"
+  },
+  {
+    name: "Charlotte",
+    image: "/charlotte-hero-01.jpg",
+    description: "Find family-friendly spots to eat across Charlotte"
   },
   {
     name: "San Francisco",
@@ -71,6 +76,7 @@ export function CityBrowse() {
     const cityRoutes: Record<string, string> = {
       "London": "/london",
       "Chicago": "/chicago",
+      "Charlotte": "/charlotte",
       "Milwaukee": "/milwaukee",
       "San Francisco": "/sanfrancisco"
     };
@@ -90,18 +96,22 @@ export function CityBrowse() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
         {FEATURED_CITIES.map((city) => (
           <Card
             key={city.name}
             className="group cursor-pointer overflow-hidden border-2 border-slate-200 hover:border-[#8dbf65] transition-all duration-300 hover:shadow-xl h-80 relative"
             onClick={() => handleCityClick(city.name)}
           >
-            <img
-              src={city.image}
-              alt={`${city.name} restaurants`}
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
+            {city.image ? (
+              <img
+                src={city.image}
+                alt={`${city.name} restaurants`}
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            ) : (
+              <div className="absolute inset-0 bg-gradient-to-br from-[#8dbf65] to-[#111728]" />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />
 
             <div className="relative h-full flex flex-col justify-between p-6">
@@ -127,30 +137,30 @@ export function CityBrowse() {
             </div>
           </Card>
         ))}
+        <Card
+          className="group cursor-pointer overflow-hidden border-0 transition-all duration-300 hover:shadow-xl relative bg-[#111728] h-80"
+          onClick={() => setShowCityRequestModal(true)}
+        >
+          <div className="relative h-full flex flex-col items-center justify-center gap-4 p-6 text-center">
+            <div className="w-16 h-16 flex-shrink-0 rounded-full bg-[#8dbf65]/10 flex items-center justify-center group-hover:bg-[#8dbf65]/20 transition-colors">
+              <Plus className="h-8 w-8 text-[#8dbf65] group-hover:scale-110 transition-transform" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-2xl font-bold text-white">
+                Request a New City
+              </h3>
+              <p className="text-white/90 text-sm">
+                Don't see your city? Let us know where we should expand next
+              </p>
+            </div>
+            <div className="flex items-center text-[#8dbf65] font-semibold group-hover:gap-2 transition-all">
+              <span>Make a request</span>
+              <ArrowRight className="h-4 w-4 ml-1 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </div>
+        </Card>
       </div>
 
-      <Card
-        className="group cursor-pointer overflow-hidden border-0 transition-all duration-300 hover:shadow-xl relative bg-[#111728] mt-6 lg:mt-8"
-        onClick={() => setShowCityRequestModal(true)}
-      >
-        <div className="relative flex flex-col sm:flex-row items-center gap-4 sm:gap-6 p-6 md:p-8 text-center sm:text-left">
-          <div className="w-16 h-16 flex-shrink-0 rounded-full bg-[#8dbf65]/10 flex items-center justify-center group-hover:bg-[#8dbf65]/20 transition-colors">
-            <Plus className="h-8 w-8 text-[#8dbf65] group-hover:scale-110 transition-transform" />
-          </div>
-          <div className="flex-1 space-y-1">
-            <h3 className="text-2xl font-bold text-white">
-              Request a New City
-            </h3>
-            <p className="text-white/90 text-sm">
-              Don't see your city? Let us know where we should expand next
-            </p>
-          </div>
-          <div className="flex items-center text-[#8dbf65] font-semibold group-hover:gap-2 transition-all flex-shrink-0">
-            <span>Make a request</span>
-            <ArrowRight className="h-4 w-4 ml-1 group-hover:translate-x-1 transition-transform" />
-          </div>
-        </div>
-      </Card>
 
       <CityRequestModal
         open={showCityRequestModal}
