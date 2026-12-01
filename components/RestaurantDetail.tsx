@@ -9,6 +9,7 @@ import { MapboxMap } from "@/components/MapboxMap";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { RestaurantOffers } from "@/components/RestaurantOffers";
 import { ImageCarousel } from "@/components/ImageCarousel";
 import { Restaurant } from "@/lib/dummy-restaurants";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,6 +23,7 @@ import {
 } from "@/lib/restaurant-image";
 import { useRestaurantDetail } from "@/hooks/useRestaurants";
 import {
+  trackEvent,
   trackRestaurantView,
   trackRestaurantAction,
   type RestaurantActionType,
@@ -50,6 +52,7 @@ import {
   TrendingUp,
   Shield,
   ExternalLink,
+  CheckCircle2,
 } from "lucide-react";
 
 interface RestaurantDetailProps {
@@ -103,6 +106,7 @@ export default function RestaurantDetail({ slug }: RestaurantDetailProps) {
       bookingUrl: data.booking_url,
       openingTimes: data.opening_times,
       nuggetVerified: data.nugget_verified,
+      ownerVerified: data.owner_verified,
       kidsMenu: data.kids_menu,
       highChairs: data.high_chairs,
       changingTable: data.changing_table,
@@ -567,6 +571,14 @@ export default function RestaurantDetail({ slug }: RestaurantDetailProps) {
                               </span>
                             </Badge>
                           )}
+                          {restaurant.ownerVerified && (
+                            <Badge className="bg-white text-[#5a8a3a] border border-[#8dbf65] hover:bg-white flex items-center gap-1 px-2 py-0.5">
+                              <CheckCircle2 className="h-3 w-3" />
+                              <span className="text-xs font-medium">
+                                Verified by {restaurant.name}
+                              </span>
+                            </Badge>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1027,12 +1039,10 @@ export default function RestaurantDetail({ slug }: RestaurantDetailProps) {
                           >
                             <a
                               href={restaurant.bookingUrl}
-                              onClick={() =>
-                                handleRestaurantAction(
-                                  "reservation",
-                                  restaurant.bookingUrl!
-                                )
-                              }
+                              onClick={() => {
+                                handleRestaurantAction("reservation", restaurant.bookingUrl!);
+                                trackEvent("click_booking", { restaurant_id: restaurant.id, restaurant_name: restaurant.name, link_url: restaurant.bookingUrl });
+                              }}
                               target="_blank"
                               rel="noopener noreferrer"
                             >
@@ -1055,12 +1065,10 @@ export default function RestaurantDetail({ slug }: RestaurantDetailProps) {
                           >
                             <a
                               href={restaurant.websiteUrl}
-                              onClick={() =>
-                                handleRestaurantAction(
-                                  "website",
-                                  restaurant.websiteUrl!
-                                )
-                              }
+                              onClick={() => {
+                                handleRestaurantAction("website", restaurant.websiteUrl!);
+                                trackEvent("click_restaurant_website", { restaurant_id: restaurant.id, restaurant_name: restaurant.name, link_url: restaurant.websiteUrl });
+                              }}
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label="Visit restaurant website"
@@ -1071,6 +1079,8 @@ export default function RestaurantDetail({ slug }: RestaurantDetailProps) {
                         )}
                       </div>
                     </div>
+
+                    <RestaurantOffers restaurantId={restaurant.id} />
 
                     <div className="about-section space-y-3 lg:space-y-4">
                       <h2 className="section-title text-base lg:text-lg font-bold text-slate-900 mb-3 lg:mb-4">
@@ -1819,12 +1829,10 @@ export default function RestaurantDetail({ slug }: RestaurantDetailProps) {
               >
                 <a
                   href={restaurant.bookingUrl}
-                  onClick={() =>
-                    handleRestaurantAction(
-                      "reservation",
-                      restaurant.bookingUrl!
-                    )
-                  }
+                  onClick={() => {
+                    handleRestaurantAction("reservation", restaurant.bookingUrl!);
+                    trackEvent("click_booking", { restaurant_id: restaurant.id, restaurant_name: restaurant.name, link_url: restaurant.bookingUrl });
+                  }}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -1847,9 +1855,10 @@ export default function RestaurantDetail({ slug }: RestaurantDetailProps) {
               >
                 <a
                   href={restaurant.websiteUrl}
-                  onClick={() =>
-                    handleRestaurantAction("website", restaurant.websiteUrl!)
-                  }
+                  onClick={() => {
+                    handleRestaurantAction("website", restaurant.websiteUrl!);
+                    trackEvent("click_restaurant_website", { restaurant_id: restaurant.id, restaurant_name: restaurant.name, link_url: restaurant.websiteUrl });
+                  }}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Visit restaurant website"

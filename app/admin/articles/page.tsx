@@ -35,6 +35,7 @@ interface Article {
   title: string;
   slug: string;
   category: string | null;
+  author_name: string | null;
   published: boolean;
   published_at: string | null;
   created_at: string;
@@ -69,6 +70,7 @@ export default function ArticlesManagementPage() {
           title,
           slug,
           category,
+          author_name,
           published,
           published_at,
           created_at,
@@ -99,6 +101,13 @@ export default function ArticlesManagementPage() {
         .eq('id', articleToDelete);
 
       if (error) throw error;
+
+      const deleted = articles.find(a => a.id === articleToDelete);
+      await fetch('/api/revalidate-blog', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug: deleted?.slug }),
+      }).catch(() => {});
 
       toast.success('Article deleted successfully');
       fetchArticles();
@@ -181,7 +190,7 @@ export default function ArticlesManagementPage() {
               </TableRow>
             ) : (
               filteredArticles.map((article) => {
-                const authorName = article.author?.full_name || article.author?.email?.split('@')[0] || 'Unknown';
+                const authorName = article.author_name || article.author?.full_name || 'Unknown';
 
                 return (
                   <TableRow key={article.id}>
