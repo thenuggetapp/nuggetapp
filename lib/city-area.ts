@@ -6,7 +6,11 @@
 export const CITY_AREA_RADIUS_MILES = 20;
 
 export const CITY_AREA_CENTERS: Record<string, { lat: number; lng: number }> = {
+  London: { lat: 51.5074, lng: -0.1278 },
+  Chicago: { lat: 41.8781, lng: -87.6298 },
+  Milwaukee: { lat: 43.0389, lng: -87.9065 },
   Charlotte: { lat: 35.2271, lng: -80.8431 },
+  "San Francisco": { lat: 37.7749, lng: -122.4194 },
 };
 
 export interface CityAreaCandidate {

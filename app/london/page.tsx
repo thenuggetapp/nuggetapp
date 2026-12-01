@@ -3,8 +3,8 @@ import { generateWebsiteStructuredData } from '@/lib/website-structured-data';
 import { SearchSection } from '@/components/home/SearchSection';
 import { RestaurantCarousel } from '@/components/home/RestaurantCarousel';
 import { PopularFilters } from '@/components/home/PopularFilters';
-import { createClient as createBrowserClient } from '@supabase/supabase-js';
-import { getFilterCounts } from '@/lib/filter-counts';
+import { getCityAreaFilterCounts } from '@/lib/filter-counts';
+import { getCityAreaRestaurants } from '@/lib/city-area-queries';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -19,98 +19,21 @@ interface Restaurant {
   google_place_id?: string | null;
 }
 
-async function getFeaturedRestaurants(): Promise<Restaurant[]> {
-  // Use browser client for public data to avoid server cookie issues in dev
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+const CITY = 'London';
+
+const getFeaturedRestaurants = () =>
+  getCityAreaRestaurants(CITY, (q) => q.eq('high_chairs', true));
+
+const getDogFriendlyRestaurants = () =>
+  getCityAreaRestaurants(CITY, (q) => q.eq('dog_friendly', true));
+
+const getBabyChangeRestaurants = () =>
+  getCityAreaRestaurants(CITY, (q) =>
+    q.or('baby_change_mens.eq.true,baby_change_womens.eq.true,baby_change_unisex.eq.true')
   );
 
-  const { data, error } = await supabase
-    .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
-    .eq('visible', true)
-    .eq('high_chairs', true)
-    .ilike('address', '%London%')
-    .order('likes_count', { ascending: false })
-    .limit(10);
-
-  if (error) {
-    console.error('Error fetching featured restaurants:', error);
-    return [];
-  }
-
-  return data || [];
-}
-
-async function getDogFriendlyRestaurants(): Promise<Restaurant[]> {
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
-  const { data, error } = await supabase
-    .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
-    .eq('visible', true)
-    .eq('dog_friendly', true)
-    .ilike('address', '%London%')
-    .order('likes_count', { ascending: false })
-    .limit(10);
-
-  if (error) {
-    console.error('Error fetching dog friendly restaurants:', error);
-    return [];
-  }
-
-  return data || [];
-}
-
-async function getBabyChangeRestaurants(): Promise<Restaurant[]> {
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
-  const { data, error } = await supabase
-    .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
-    .eq('visible', true)
-    .ilike('address', '%London%')
-    .or('baby_change_mens.eq.true,baby_change_womens.eq.true,baby_change_unisex.eq.true')
-    .order('likes_count', { ascending: false })
-    .limit(10);
-
-  if (error) {
-    console.error('Error fetching baby change restaurants:', error);
-    return [];
-  }
-
-  return data || [];
-}
-
-async function getKidsColouringRestaurants(): Promise<Restaurant[]> {
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
-  const { data, error } = await supabase
-    .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
-    .eq('visible', true)
-    .eq('kids_colouring', true)
-    .ilike('address', '%London%')
-    .order('likes_count', { ascending: false })
-    .limit(10);
-
-  if (error) {
-    console.error('Error fetching kids colouring restaurants:', error);
-    return [];
-  }
-
-  return data || [];
-}
+const getKidsColouringRestaurants = () =>
+  getCityAreaRestaurants(CITY, (q) => q.eq('kids_colouring', true));
 
 export default async function London() {
   const websiteStructuredData = generateWebsiteStructuredData();
@@ -127,7 +50,7 @@ export default async function London() {
     getDogFriendlyRestaurants(),
     getBabyChangeRestaurants(),
     getKidsColouringRestaurants(),
-    getFilterCounts('London')
+    getCityAreaFilterCounts(CITY)
   ]);
 
   return (

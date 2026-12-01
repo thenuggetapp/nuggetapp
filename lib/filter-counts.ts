@@ -1,5 +1,5 @@
 import { createClient as createBrowserClient } from '@supabase/supabase-js';
-import { cityAreaOrFilter, isInCityArea } from '@/lib/city-area';
+import { fetchCityAreaRows } from '@/lib/city-area-queries';
 
 const AMENITY_FILTERS = [
   'high_chairs',
@@ -54,30 +54,18 @@ export async function getCityAreaFilterCounts(city: string): Promise<Record<stri
     AMENITY_FILTERS.map((filter) => [filter, 0]),
   );
 
-  const orFilter = cityAreaOrFilter(city);
-  if (!orFilter) return counts;
-
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
-  const { data, error } = await supabase
-    .from('restaurants')
-    .select(`id, city, latitude, longitude, ${AMENITY_FILTERS.join(', ')}`)
-    .eq('visible', true)
-    .or(orFilter);
-
-  if (error) {
-    console.error('Error fetching city area filter counts:', error);
-    return counts;
-  }
-
-  for (const restaurant of (data || []) as any[]) {
-    if (!isInCityArea(city, restaurant)) continue;
-    for (const filter of AMENITY_FILTERS) {
-      if (restaurant[filter] === true) counts[filter] += 1;
+  try {
+    const rows = await fetchCityAreaRows<Record<string, any>>(
+      city,
+      `id, city, latitude, longitude, ${AMENITY_FILTERS.join(', ')}`,
+    );
+    for (const restaurant of rows) {
+      for (const filter of AMENITY_FILTERS) {
+        if (restaurant[filter] === true) counts[filter] += 1;
+      }
     }
+  } catch (error) {
+    console.error('Error fetching city area filter counts:', error);
   }
 
   return counts;
