@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { AMENITY_DB_COLUMNS } from "@/lib/db-amenities";
 import { parseNaturalLanguageQuery } from "@/lib/search/natural-language-parser";
+import { cityAreaOrFilter, isInCityArea } from "@/lib/city-area";
 
 export const dynamic = "force-dynamic";
 
@@ -119,7 +120,22 @@ export async function GET(request: Request) {
       response.cuisines = cuisineCounts;
     }
 
-    if (includeLocation) {
+    if (includeLocation && city && !parsed && cityAreaOrFilter(city)) {
+      // City areas: city field match plus a 20 mile radius (see lib/city-area.ts)
+      const { data: areaRows, error: areaError } = await supabase
+        .from("restaurants")
+        .select("id, city, latitude, longitude")
+        .eq("visible", true)
+        .or(cityAreaOrFilter(city)!);
+      if (areaError) {
+        console.error("Error counting city area restaurants:", areaError);
+        response.total = 0;
+      } else {
+        response.total = (areaRows || []).filter((r) =>
+          isInCityArea(city, r),
+        ).length;
+      }
+    } else if (includeLocation) {
       let totalQuery = supabase
         .from("restaurants")
         .select("id", { count: "exact", head: true })
