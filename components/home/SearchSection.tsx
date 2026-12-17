@@ -266,6 +266,7 @@ export function SearchSection({
 
   const handleSuggestionClick = (suggestion: {
     id: string;
+    slug?: string;
     name: string;
     type: "restaurant" | "city";
   }) => {
@@ -277,7 +278,7 @@ export function SearchSection({
       setRecentSearches(updated);
       router.push(`/search?q=${encodeURIComponent(suggestion.name)}`);
     } else {
-      router.push(`/restaurant/${suggestion.id}`);
+      router.push(`/restaurant/${suggestion.slug || suggestion.id}`);
     }
   };
 

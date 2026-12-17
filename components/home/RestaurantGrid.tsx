@@ -10,6 +10,7 @@ import { getRestaurantDisplayImageUrlOrFallback } from '@/lib/restaurant-image';
 
 interface Restaurant {
   id: string;
+  slug?: string;
   name: string;
   cuisine: string;
   likes_count: number;
@@ -64,7 +65,7 @@ export function RestaurantGrid({ restaurants, title }: RestaurantGridProps) {
       <h2 className="text-xl md:text-2xl font-semibold text-slate-900 mb-4 md:mb-3">{title}</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         {restaurants.map((restaurant) => (
-          <Link key={restaurant.id} href={`/restaurant/${restaurant.id}`} prefetch={false}>
+          <Link key={restaurant.id} href={`/restaurant/${restaurant.slug || restaurant.id}`} prefetch={false}>
             <Card className="cursor-pointer transition-all hover:shadow-lg border-slate-200 overflow-hidden">
               <div className="relative w-full overflow-hidden aspect-[4/3]">
                 <img

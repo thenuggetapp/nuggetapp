@@ -221,7 +221,7 @@ export default function RestaurantDetail({ slug }: RestaurantDetailProps) {
         { name: "Search", url: "/search" },
         {
           name: restaurant.name,
-          url: `/restaurant/${restaurant.id}`,
+          url: `/restaurant/${restaurant.slug || restaurant.id}`,
         },
       ])
     : null;

@@ -7,11 +7,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createAdminClient();
   const { data: restaurants } = await supabase
     .from("restaurants")
-    .select("id")
+    .select("id, slug")
     .eq("visible", true);
 
   const restaurantUrls = (restaurants || []).map((restaurant) => ({
-    url: `${BASE_URL}/restaurant/${restaurant.id}`,
+    url: `${BASE_URL}/restaurant/${restaurant.slug || restaurant.id}`,
     lastModified: new Date(),
     changeFrequency: "weekly" as const,
     priority: 0.8,
