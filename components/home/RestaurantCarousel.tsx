@@ -12,6 +12,7 @@ import { getRestaurantDisplayImageUrlOrFallback } from '@/lib/restaurant-image';
 
 interface Restaurant {
   id: string;
+  slug?: string;
   name: string;
   cuisine: string;
   likes_count: number;
@@ -120,7 +121,7 @@ export function RestaurantCarousel({ restaurants, title, titleLink }: Restaurant
           }}
         >
           {restaurants.map((restaurant) => (
-            <Link key={restaurant.id} href={`/restaurant/${restaurant.id}`} prefetch={false} className="flex-shrink-0 w-[280px] snap-start">
+            <Link key={restaurant.id} href={`/restaurant/${restaurant.slug || restaurant.id}`} prefetch={false} className="flex-shrink-0 w-[280px] snap-start">
               <Card className="cursor-pointer transition-all hover:shadow-lg border-slate-200 overflow-hidden h-full">
                 <div className="relative w-full overflow-hidden aspect-[4/3]">
                   <img

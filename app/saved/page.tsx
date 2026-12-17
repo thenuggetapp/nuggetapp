@@ -14,6 +14,7 @@ import { getRestaurantDisplayImageUrlOrFallback } from '@/lib/restaurant-image';
 
 interface SavedRestaurant {
   id: string;
+  slug?: string;
   name: string;
   cuisine: string;
   likesCount: number;
@@ -301,7 +302,7 @@ export default function SavedPage() {
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
               {savedRestaurants.map((restaurant) => (
-                <Link key={restaurant.id} href={`/restaurant/${restaurant.id}`} prefetch={false}>
+                <Link key={restaurant.id} href={`/restaurant/${restaurant.slug || restaurant.id}`} prefetch={false}>
                   <Card className="cursor-pointer transition-all hover:shadow-lg border-slate-200 overflow-hidden h-full">
                     <div className="relative h-48 w-full overflow-hidden">
                       <img
