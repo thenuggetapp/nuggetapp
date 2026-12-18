@@ -32,12 +32,23 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const supabase = createAdminClient();
 
-  const { data: restaurant } = await supabase
+  let { data: restaurant } = await supabase
     .from("restaurants")
     .select("*")
     .eq("slug", params.slug)
     .eq("visible", true)
     .maybeSingle();
+
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.slug);
+  if (!restaurant && isUuid) {
+    const fallback = await supabase
+      .from("restaurants")
+      .select("*")
+      .eq("id", params.slug)
+      .eq("visible", true)
+      .maybeSingle();
+    restaurant = fallback.data;
+  }
 
   if (!restaurant) {
     return {

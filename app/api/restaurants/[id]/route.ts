@@ -28,7 +28,8 @@ export async function GET(
     if (error) throw error;
 
     // Fall back to UUID lookup for backward compatibility.
-    if (!data) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.id);
+    if (!data && isUuid) {
       const result = await supabase
         .from('restaurants')
         .select(selectQuery)
