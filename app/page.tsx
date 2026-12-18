@@ -28,7 +28,7 @@ async function getFeaturedRestaurants(): Promise<Restaurant[]> {
 
   const { data, error } = await supabase
     .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
+    .select('id, slug, name, cuisine, likes_count, address, image_url, google_place_id')
     .eq('visible', true)
     .eq('high_chairs', true)
     .order('likes_count', { ascending: false })
@@ -51,7 +51,7 @@ async function getLondonRestaurants(excludeIds: string[]): Promise<Restaurant[]>
 
   let query = supabase
     .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
+    .select('id, slug, name, cuisine, likes_count, address, image_url, google_place_id')
     .eq('visible', true)
     .ilike('address', '%London%');
 

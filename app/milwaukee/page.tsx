@@ -28,7 +28,7 @@ async function getFeaturedRestaurants(): Promise<Restaurant[]> {
 
   const { data, error } = await supabase
     .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
+    .select('id, slug, name, cuisine, likes_count, address, image_url, google_place_id')
     .eq('visible', true)
     .eq('high_chairs', true)
     .ilike('address', '%Milwaukee%')
@@ -51,7 +51,7 @@ async function getDogFriendlyRestaurants(): Promise<Restaurant[]> {
 
   const { data, error } = await supabase
     .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
+    .select('id, slug, name, cuisine, likes_count, address, image_url, google_place_id')
     .eq('visible', true)
     .eq('dog_friendly', true)
     .ilike('address', '%Milwaukee%')
@@ -74,7 +74,7 @@ async function getBabyChangeRestaurants(): Promise<Restaurant[]> {
 
   const { data, error } = await supabase
     .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
+    .select('id, slug, name, cuisine, likes_count, address, image_url, google_place_id')
     .eq('visible', true)
     .ilike('address', '%Milwaukee%')
     .or('baby_change_mens.eq.true,baby_change_womens.eq.true,baby_change_unisex.eq.true')
@@ -97,7 +97,7 @@ async function getKidsColouringRestaurants(): Promise<Restaurant[]> {
 
   const { data, error } = await supabase
     .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id')
+    .select('id, slug, name, cuisine, likes_count, address, image_url, google_place_id')
     .eq('visible', true)
     .eq('kids_colouring', true)
     .ilike('address', '%Milwaukee%')
