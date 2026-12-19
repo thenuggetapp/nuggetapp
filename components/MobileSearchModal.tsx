@@ -104,6 +104,7 @@ function saveRecentSearch(search: string) {
 
 interface SearchSuggestion {
   id: string;
+  slug?: string;
   name: string;
   cuisine: string;
   address: string;
@@ -218,6 +219,7 @@ export function MobileSearchModal({
         restaurantsResult.data || []
       ).map((r: any) => ({
         id: r.id,
+        slug: r.slug,
         name: r.name,
         cuisine: r.cuisine,
         address: r.address,
@@ -279,7 +281,7 @@ export function MobileSearchModal({
     if (suggestion.type === "city") {
       router.push(`/search?q=${encodeURIComponent(suggestion.name)}`);
     } else {
-      router.push(`/restaurant/${suggestion.id}`);
+      router.push(`/restaurant/${suggestion.slug || suggestion.id}`);
     }
   };
 

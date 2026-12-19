@@ -35,7 +35,7 @@ async function getCityRestaurants(
 
   let query = supabase
     .from('restaurants')
-    .select('id, name, cuisine, likes_count, address, image_url, google_place_id, city, latitude, longitude')
+    .select('id, slug, name, cuisine, likes_count, address, image_url, google_place_id, city, latitude, longitude')
     .eq('visible', true)
     .or(cityAreaOrFilter(CITY)!);
 

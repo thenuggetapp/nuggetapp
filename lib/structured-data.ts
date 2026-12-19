@@ -17,7 +17,7 @@ export function generateRestaurantStructuredData(restaurant: Restaurant) {
       latitude: restaurant.coordinates[1],
       longitude: restaurant.coordinates[0],
     },
-    url: `/restaurant/${restaurant.id}`,
+    url: `/restaurant/${(restaurant as any).slug || restaurant.id}`,
     servesCuisine: restaurant.cuisine,
     priceRange: "$".repeat(restaurant.priceLevel),
     aggregateRating: {
