@@ -398,6 +398,7 @@ function SearchContent() {
 
   const handleSuggestionClick = (suggestion: {
     id: string;
+    slug?: string;
     name: string;
     type: "restaurant" | "city";
   }) => {
@@ -406,7 +407,7 @@ function SearchContent() {
     if (suggestion.type === "city") {
       router.push(`/search?q=${encodeURIComponent(suggestion.name)}`);
     } else {
-      router.push(`/restaurant/${suggestion.id}`);
+      router.push(`/restaurant/${suggestion.slug || suggestion.id}`);
     }
   };
 
@@ -1398,7 +1399,7 @@ function SearchContent() {
                       restaurants.map((restaurant) => (
                         <Link
                           key={restaurant.id}
-                          href={`/restaurant/${restaurant.id}`}
+                          href={`/restaurant/${restaurant.slug || restaurant.id}`}
                           prefetch={false}
                           aria-label={`View details for ${restaurant.name}, ${restaurant.cuisine} restaurant in ${restaurant.address}`}
                         >

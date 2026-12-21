@@ -336,7 +336,7 @@ export async function GET(request: Request) {
       const [restaurantsResult, citiesResult] = await Promise.all([
         supabase
           .from("restaurants")
-          .select("id, name, cuisine, address, city")
+          .select("id, slug, name, cuisine, address, city")
           .eq("visible", true)
           .or(
             `name.ilike.${searchTerm},description.ilike.${searchTerm},cuisine.ilike.${searchTerm},address.ilike.${searchTerm}`,
@@ -380,6 +380,7 @@ export async function GET(request: Request) {
 
       const restaurantSuggestions = (restaurantsResult.data || []).map((r) => ({
         id: r.id,
+        slug: r.slug,
         name: r.name,
         cuisine: r.cuisine,
         address: r.address,

@@ -1,6 +1,9 @@
 import { Metadata } from "next";
+
 import RestaurantDetail from "@/components/RestaurantDetail";
+
 import { createAdminClient } from "@/lib/supabase/admin";
+
 import { resolveRestaurantImageUrlForMetadata } from "@/lib/restaurant-image";
 
 // Enable ISR: Revalidate every 60 seconds
@@ -11,13 +14,14 @@ export const dynamicParams = true;
 
 export async function generateStaticParams() {
   const supabase = createAdminClient();
+
   const { data } = await supabase
     .from("restaurants")
-    .select("id")
+    .select("slug")
     .eq("visible", true);
 
   return (data || []).map((restaurant) => ({
-    slug: restaurant.id,
+    slug: restaurant.slug,
   }));
 }
 
@@ -27,12 +31,24 @@ export async function generateMetadata({
   params: { slug: string };
 }): Promise<Metadata> {
   const supabase = createAdminClient();
-  const { data: restaurant } = await supabase
+
+  let { data: restaurant } = await supabase
     .from("restaurants")
     .select("*")
-    .eq("id", params.slug)
+    .eq("slug", params.slug)
     .eq("visible", true)
     .maybeSingle();
+
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.slug);
+  if (!restaurant && isUuid) {
+    const fallback = await supabase
+      .from("restaurants")
+      .select("*")
+      .eq("id", params.slug)
+      .eq("visible", true)
+      .maybeSingle();
+    restaurant = fallback.data;
+  }
 
   if (!restaurant) {
     return {
@@ -42,10 +58,13 @@ export async function generateMetadata({
   }
 
   const priceSymbol = "$".repeat(restaurant.price_level || 2);
+
   const imageUrl = resolveRestaurantImageUrlForMetadata({
     image_url: restaurant.image_url,
     google_place_id: restaurant.google_place_id,
   });
+
+  const restaurantUrl = `/restaurant/${restaurant.slug}`;
 
   return {
     title: `${restaurant.name} - ${restaurant.cuisine}`,
@@ -63,14 +82,14 @@ export async function generateMetadata({
       restaurant.address,
     ].filter(Boolean),
     alternates: {
-      canonical: `/restaurant/${restaurant.id}`,
+      canonical: restaurantUrl,
     },
     openGraph: {
       title: `${restaurant.name} | Nugget`,
       description: `${restaurant.name} - ${restaurant.cuisine}. ${
         restaurant.likes_count || 0
       } likes.`,
-      url: `/restaurant/${restaurant.id}`,
+      url: restaurantUrl,
       images: [
         {
           url: imageUrl,
