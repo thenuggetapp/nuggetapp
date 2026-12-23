@@ -32,12 +32,16 @@ drop table if exists public.restaurant_imports;
 drop table if exists public.import_batches;
 drop function if exists public.import_touch_updated_at();
 
--- Uploaded test files are removed by deleting them from the 'imports'
--- bucket (Storage API or Studio); the empty bucket row is removed here.
-delete from storage.buckets b
- where b.id = 'imports'
-   and not exists (select 1 from storage.objects o where o.bucket_id = 'imports');
+-- The 'imports' bucket can't be deleted with SQL (Supabase blocks direct
+-- deletes on storage tables). After this script, delete it with the Storage API:
+--   curl -X DELETE "https://<ref>.supabase.co/storage/v1/bucket/imports" \
+--     -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY"
+-- (Empty the bucket first in Studio if any test files were uploaded.)
 
-delete from vault.secrets where name in ('import_function_url', 'import_webhook_secret', 'import_function_jwt');
+do $$ begin
+  delete from vault.secrets where name in ('import_function_url', 'import_webhook_secret', 'import_function_jwt');
+exception when insufficient_privilege then
+  raise notice 'Skipped Vault clean-up (no permission); remove import_* secrets in the dashboard if they were set';
+end $$;
 
 commit;
