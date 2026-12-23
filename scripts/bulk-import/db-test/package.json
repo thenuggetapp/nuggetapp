@@ -1,0 +1,3 @@
+{ "name": "nugget-bulk-import-tests", "private": true, "type": "module",
+  "scripts": { "test": "node db_test.mjs" },
+  "dependencies": { "@electric-sql/pglite": "^0.5.15" } }
